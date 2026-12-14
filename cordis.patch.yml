@@ -1,0 +1,11 @@
+# camada de bundle do dsh-ruleset
+# Um pacote, dois usos: injeção (seção do systemPrompt) + observação (ferramenta observe_report), compartilhando uma única política.
+- insert:
+    - id: dsh-ruleset
+      name: 'dsh-ruleset'
+      config:
+        policyPath: ''        # vazio = detecção automática ($DSH_RULESET_POLICY → ~/.dsh/workspace/policy.yaml)
+        guardEnabled: true
+        injectMode: compact   # compact | full | off (se outro plugin injeta as mesmas regras, troque para off)
+        includeHeader: true
+        windowHours: 720

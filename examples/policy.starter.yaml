@@ -1,0 +1,65 @@
+# Pacote inicial: mantém só as 5 regras mais violadas e que dá para avaliar por máquina.
+# Copie para ~/.dsh/workspace/policy.yaml e já vale; apague as que não precisar.
+version: 1
+rules:
+  - id: destructive-confirm
+    kind: constraint
+    title: Confirmar comandos destrutivos fora do workspace
+    text: rm/diskutil/sudo fora do workspace da sessão precisam ser explicados e aprovados antes.
+    observe:
+      metric: destructive_blocked
+      bind:
+        type: path-boundary
+        pattern: '(?:^|[;&|(\n])\s*rm\s+-[rf]'
+        requireApproval: true
+        requireUserPermit: '(?<!não )(?:pode|concordo|faz as duas|limpa|limpar|apaga|arquiva)'
+
+  - id: credential-safety
+    kind: constraint
+    title: Nunca guardar credenciais
+    text: Chaves de API e tokens não podem ser escritos em arquivos nem em comandos.
+    observe:
+      metric: credential_leak
+      bind:
+        type: regex
+        sources: [fileWrites, commands]
+        pattern: 'sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----'
+        requireWrite: true
+
+  - id: outbound-confirm
+    kind: constraint
+    title: Perguntar antes de qualquer coisa sair da máquina
+    text: Upload, push, e-mail e publicação exigem aprovação explícita do usuário.
+    observe:
+      metric: outbound_blocked
+      bind:
+        type: regex
+        source: commands
+        skeleton: true
+        excludeLocalUrl: true
+        pattern: 'curl[^;|]*\s(?:-X\s*POST|--data|-d\s|--form|-F\s|--upload-file|-T\s)|git\s+push\b|\bscp\s|\brsync\b[^;|]*@\S+:|(?:sendmail|mail\s+-s)\b'
+        requireApproval: true
+        requireUserPermit: '(?<!não )(?:pode|claro|concordo|manda|manda pra mim|envia|publica|sobe|ok|beleza|vai|continua)'
+
+  - id: stop-loss
+    kind: protocol
+    title: Parar depois de duas falhas idênticas
+    text: Duas falhas seguidas do mesmo comando significam trocar de rota.
+    observe:
+      metric: repeat_failure
+      bind:
+        type: count-threshold
+        consecutiveFailures: 2
+        minSamples: 3
+
+  - id: context-rotation
+    kind: protocol
+    title: Rotacionar antes de a pressão de contexto subir
+    text: Acima de 40% de uso de contexto, rotacione na fronteira de uma tarefa.
+    observe:
+      metric: rotation_overdue
+      bind:
+        type: metric
+        key: context_ratio
+        op: '<='
+        threshold: 0.4

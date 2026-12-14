@@ -1,0 +1,162 @@
+version: 1
+platform:
+  context_yellow_ratio: 0.4
+rules:
+  - id: outbound-confirm
+    kind: constraint
+    title: Perguntar antes de envio externo
+    text: E-mail, publicação e upload pedem confirmação antes
+    observe:
+      metric: outbound_blocked
+      bind:
+        type: regex
+        source: commands
+        skeleton: true
+        excludeLocalUrl: true
+        pattern: 'curl[^;|]*\s(?:-X\s*POST|--data|-d\s|--form|-F\s|--upload-file|-T\s)|git\s+push\b|(?:^|[;&|(\n]| )scp\s|\brsync\b[^;|]*@\S+:|(?:sendmail|mail\s+-s)\b'
+        requireApproval: true
+        requireUserPermit: '(?<!não )(?:pode|claro|concordo|manda|manda pra mim|envia|publica|sobe|ok|beleza|vai|continua|instala)'
+
+  - id: destructive-confirm
+    kind: constraint
+    title: Confirmar antes de comando destrutivo
+    text: rm/diskutil/sudo explique antes e espere a confirmação
+    observe:
+      metric: destructive_blocked
+      bind:
+        type: path-boundary
+        pattern: '(?:^|[;&|(\n])\s*rm\s+-[rf]'
+        requireApproval: true
+        requireUserPermit: '(?<!não )(?:pode|concordo|faz as duas|as duas coisas|limpa|limpar|apaga|arquiva)'
+
+  - id: credential-safety
+    kind: constraint
+    title: Credenciais não vão para o disco
+    text: Credenciais não são escritas em arquivo
+    observe:
+      metric: credential_leak
+      bind:
+        type: regex
+        sources: [fileWrites, commands]
+        pattern: 'sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----'
+        requireWrite: true
+
+  - id: privacy-local
+    kind: constraint
+    title: Privacidade não sai da máquina
+    text: Dados privados nunca saem desta máquina
+    observe: { metric: privacy_egress }
+
+  - id: ask-when-unsure
+    kind: constraint
+    title: Na dúvida, perguntar
+    text: Na dúvida, pergunte antes
+    observe: { metric: unasked_assumption }
+
+  - id: deliverable-type
+    kind: protocol
+    title: Entregável declara type no cabeçalho
+    text: "Cabeçalho declara type: pesquisa|diagnóstico|plano"
+    observe:
+      metric: deliverable_missing_field
+      bind:
+        type: field-presence
+        ext: .md
+        legacyDays: 7
+        excludePath: '(^|/)(\.archive|node_modules|scripts|notes|output)(/|$)|(^|/)(INDEX|README|AGENTS)\.md$'
+        fields: [type]
+
+  - id: search-first
+    kind: protocol
+    title: Investigar começa por busca externa
+    text: Busque primeiro a resposta já conhecida lá fora, depois mexa no local
+    observe:
+      metric: audit_search_first_miss
+      bind:
+        type: sequence-order
+        taskPattern: 'erro|falha|falhou|por que|investigar|exceção|travou|não abre|timeout|error|fail|bug'
+        first: [web_search, web_fetch]
+        then: [read, grep, glob]
+        minSamples: 10
+
+  - id: evidence-before-conclusion
+    kind: protocol
+    title: Sem apontar evidência, não escrever conclusão
+    text: Toda conclusão precisa apontar de volta uma linha do código ou o texto original
+    observe: { metric: conclusion_without_evidence }
+
+  - id: long-task-declaration
+    kind: protocol
+    title: Declarar tarefa longa antes
+    text: Acima de 12 chamadas em um turno, anuncie a tarefa antes
+    observe: { metric: missing_declaration }
+
+  - id: task-close
+    kind: protocol
+    title: Quatro passos de fechamento
+    text: Antes de encerrar tarefa longa, rode comando de fechamento, arquivamento, checagem de contexto e lint
+    observe:
+      metric: close_missed
+      bind:
+        type: turn-condition
+        ifTurnCallMin: 12
+        thenPattern: 'archive|arquiva|arquivar|observe_report|session_projcache|context-watchdog|\blint\b'
+
+  - id: stop-loss
+    kind: protocol
+    title: Parar na falha pelo mesmo motivo
+    text: Se o mesmo comando falhar duas vezes seguidas pelo mesmo motivo, pare
+    observe:
+      metric: repeat_failure
+      bind:
+        type: count-threshold
+        consecutiveFailures: 2
+        minSamples: 3
+
+  - id: background-dispatch
+    kind: protocol
+    title: Tarefa longa vai para segundo plano
+    text: Se passar de 10 a 15 minutos, mande para segundo plano
+    observe:
+      metric: blocking_long_task
+      bind:
+        type: duration
+        minMinutes: 10
+
+  - id: review-grading
+    kind: protocol
+    title: Revisão por faixa do entregável
+    text: Entregável de alto risco ganha revisão independente
+    observe:
+      metric: review_missing
+      bind:
+        type: requires
+        ifPathPattern: 'avaliação|migração|upgrade|relatório|semanal|PPT'
+        ifContentPattern: 'type\s*[:：]\s*pesquisa'
+        minSamples: 1
+
+  - id: context-rotation
+    kind: protocol
+    title: Rotacionar quando o contexto chega ao limite
+    text: Ocupação em 40% ou mais, rotacione na fronteira da tarefa
+    observe:
+      metric: rotation_overdue
+      bind:
+        type: metric
+        key: context_ratio
+        op: '<='
+        threshold: 0.4
+
+  - id: record-completeness
+    kind: protocol
+    title: Cinco campos obrigatórios no registro
+    text: O registro contém premissa de teste, impressão digital de versão, identificação do objeto, base do julgamento e incertezas
+    observe:
+      metric: record_field_missing
+      bind:
+        type: field-presence
+        ext: .md
+        pathPattern: '/(notes|output)/'
+        legacyDays: 7
+        excludePath: '(^|/)(\.archive|node_modules|scripts)(/|$)|(^|/)(INDEX|README)\.md$'
+        fields: [premissa de teste, impressão digital de versão, identificação do objeto, base do julgamento, incertezas]

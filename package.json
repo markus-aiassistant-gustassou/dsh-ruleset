@@ -1,0 +1,73 @@
+{
+  "name": "dsh-ruleset",
+  "version": "0.3.4",
+  "type": "module",
+  "description": "Conformidade de regras de comportamento para o DeepSeek Harness: um único arquivo de política comanda a injeção no prompt e a checagem de três valores com evidência. Audita o comportamento do agente, não a qualidade do plugin.",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "DEVELOPMENT.md",
+    "LICENSE",
+    "README.md",
+    "client.js",
+    "cordis.patch.yml",
+    "docs",
+    "docs-schema.md",
+    "examples",
+    "lib",
+    "locale",
+    "schema",
+    "test"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "agent-behavior",
+    "compliance",
+    "policy",
+    "audit",
+    "pt-br",
+    "portugues"
+  ],
+  "author": "caifengmao",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markus-aiassistant-gustassou/dsh-ruleset.git"
+  },
+  "homepage": "https://github.com/markus-aiassistant-gustassou/dsh-ruleset#readme",
+  "bugs": {
+    "url": "https://github.com/markus-aiassistant-gustassou/dsh-ruleset/issues"
+  }
+}
