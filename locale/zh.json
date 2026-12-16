@@ -1,1 +1,11 @@
-{ "ruleset": { "title": "规则合规", "refresh": "刷新", "init": "生成草稿" } }
+{
+  "meta": {
+    "title": "规则合规",
+    "description": "DeepSeek Harness 的行为规则合规：单个策略文件驱动提示词注入，并对三个值进行带证据的核查。审计的是智能体的行为，而不是插件的质量。"
+  },
+  "ruleset": {
+    "title": "规则合规",
+    "refresh": "刷新",
+    "init": "生成草稿"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "title": "Conjunto de reglas",
+    "description": "Cumplimiento de reglas de comportamiento para DeepSeek Harness: un único archivo de política impulsa la inyección en el prompt y la comprobación de tres valores con evidencia. Audita el comportamiento del agente, no la calidad del plugin."
+  },
+  "ruleset": {
+    "title": "Conjunto de reglas",
+    "refresh": "Actualizar",
+    "init": "Generar política en borrador"
+  }
+}

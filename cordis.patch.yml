@@ -9,3 +9,4 @@
         injectMode: compact   # compact | full | off (se outro plugin injeta as mesmas regras, troque para off)
         includeHeader: true
         windowHours: 720
+        playbook: true        # injeta o guia de critérios embutido no prompt

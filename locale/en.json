@@ -1,1 +1,11 @@
-{ "ruleset": { "title": "Ruleset", "refresh": "Refresh", "init": "Draft policy" } }
+{
+  "meta": {
+    "title": "Ruleset",
+    "description": "Behavior rule compliance for DeepSeek Harness: a single policy file drives prompt injection and the checking of three values with evidence. Audits the agent's behavior, not the quality of the plugin."
+  },
+  "ruleset": {
+    "title": "Ruleset",
+    "refresh": "Refresh",
+    "init": "Draft policy"
+  }
+}
